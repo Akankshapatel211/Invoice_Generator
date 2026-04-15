@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Invoice Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    /* ===== CSS VARIABLES ===== */
+    :root {
+      --bg: #f4f1eb;
+      --surface: #ffffff;
+      --ink: #1a1a1a;
+      --ink-muted: #6b6b6b;
+      --accent: #c84b31;
+      --accent-light: #f5ede9;
+      --border: #e0dbd0;
+      --green: #2d6a4f;
+      --row-alt: #fafaf7;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    /* ===== HEADER ===== */
+    .app-header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .app-header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.6rem;
+      color: var(--ink);
+      letter-spacing: -0.5px;
+    }
+    .app-header p {
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+    .accent-bar {
+      width: 60px;
+      height: 4px;
+      background: var(--accent);
+      margin: 12px auto 0;
+      border-radius: 2px;
+    }
+
+    /* ===== MAIN LAYOUT ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 32px;
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.15rem;
+      color: var(--ink);
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--accent-light);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title span {
+      background: var(--accent);
+      color: white;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ===== FORM GRID ===== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="date"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: var(--ink);
+      background: var(--bg);
+      transition: border 0.2s;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    /* ===== ADD ITEM SECTION ===== */
+    .add-item-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 600px) {
+      .add-item-grid { grid-template-columns: 1fr 1fr; }
+      .add-item-grid .btn-add { grid-column: 1 / -1; }
+    }
+
+    .btn-add {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn-add:hover { background: #a83a22; transform: translateY(-1px); }
+    .btn-add:active { transform: translateY(0); }
+
+    /* ===== ITEMS TABLE ===== */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+    }
+    thead tr {
+      background: var(--ink);
+      color: white;
+    }
+    thead th {
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 500;
+      font-size: 0.82rem;
+      letter-spacing: 0.4px;
+    }
+    thead th:last-child { text-align: center; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:nth-child(even) { background: var(--row-alt); }
+    tbody tr:hover { background: var(--accent-light); }
+
+    tbody td {
+      padding: 12px 16px;
+      vertical-align: middle;
+    }
+    tbody td:last-child { text-align: center; }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+    }
+    .empty-state .empty-icon { font-size: 2rem; margin-bottom: 8px; }
+
+    .btn-delete {
+      background: none;
+      border: 1.5px solid #e0dbd0;
+      color: var(--accent);
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .btn-delete:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    /* ===== TOTALS ===== */
+    .totals-wrap {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .totals-box {
+      width: 320px;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 20px 24px;
+      border: 1px solid var(--border);
+    }
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-size: 0.93rem;
+      color: var(--ink-muted);
+      border-bottom: 1px dashed var(--border);
+    }
+    .totals-row:last-child { border-bottom: none; }
+    .totals-row.grand {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 2px solid var(--accent);
+    }
+    .totals-row.grand .amount { color: var(--accent); }
+
+    /* ===== NOTES ===== */
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.93rem;
+      color: var(--ink);
+      background: var(--bg);
+      resize: vertical;
+      min-height: 80px;
+      outline: none;
+      transition: border 0.2s;
+    }
+    textarea:focus { border-color: var(--accent); background: #fff; }
+
+    /* ===== ACTIONS ===== */
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      background: white;
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--ink); }
+
+    .btn-primary {
+      background: var(--green);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { background: #1b4332; transform: translateY(-1px); }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--ink);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 999;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ===== PRINT STYLES ===== */
+    @media print {
+      body { background: white; padding: 0; }
+      .no-print { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #ddd; page-break-inside: avoid; }
+      .app-header { margin-bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-header no-print">
+  <h1>Invoice Generator</h1>
+  <p>Create professional invoices in seconds</p>
+  <div class="accent-bar"></div>
+</div>
+
+<div class="container">
+
+  <!-- INVOICE META -->
+  <div class="card">
+    <div class="section-title">Invoice Details</div>
+    <div class="form-grid">
+      <div>
+        <label>Your / Company Name</label>
+        <input type="text" id="sellerName" placeholder="e.g. Akanksha Solutions" />
+      </div>
+      <div>
+        <label>Your Email</label>
+        <input type="email" id="sellerEmail" placeholder="you@email.com" />
+      </div>
+      <div>
+        <label>Client Name</label>
+        <input type="text" id="clientName" placeholder="e.g. ABC Pvt Ltd" />
+      </div>
+      <div>
+        <label>Client Email</label>
+        <input type="email" id="clientEmail" placeholder="client@email.com" />
+      </div>
+      <div>
+        <label>Invoice Number</label>
+        <input type="text" id="invoiceNo" placeholder="e.g. INV-001" />
+      </div>
+      <div>
+        <label>Invoice Date</label>
+        <input type="date" id="invoiceDate" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD ITEMS -->
+  <div class="card no-print">
+    <div class="section-title">Add Items</div>
+    <div class="add-item-grid">
+      <div>
+        <label>Item / Service Name</label>
+        <input type="text" id="itemName" placeholder="e.g. Web Development" />
+      </div>
+      <div>
+        <label>Quantity</label>
+        <input type="number" id="itemQty" placeholder="1" min="1" />
+      </div>
+      <div>
+        <label>Unit Price (₹)</label>
+        <input type="number" id="itemPrice" placeholder="0.00" min="0" />
+      </div>
+      <div class="btn-add-wrap">
+        <label style="opacity:0">Add</label>
+        <button class="btn-add" onclick="addItem()"> + Add Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ITEMS TABLE -->
+  <div class="card">
+    <div class="section-title">Invoice Items</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Item / Service</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Total</th>
+            <th class="no-print">Remove</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody">
+          <tr id="emptyRow">
+            <td colspan="6">
+              <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                No items added yet. Add your first item above!
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TOTALS -->
+    <div class="totals-wrap" style="margin-top: 24px;">
+      <div class="totals-box">
+        <div class="totals-row">
+          <span>Subtotal</span>
+          <span id="subtotal">₹ 0.00</span>
+        </div>
+        <div class="totals-row">
+          <span>GST (18%)</span>
+          <span id="tax">₹ 0.00</span>
+        </div>
+        <div class="totals-row grand">
+          <span>Grand Total</span>
+          <span class="amount" id="grandTotal">₹ 0.00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTES -->
+  <!-- <div class="card">
+    <div class="section-title">Notes / Terms</div>
+    <textarea id="notes" placeholder="e.g. Payment due within 30 days. Thank you for your business!"></textarea>
+  </div> -->
+
+  <!-- ACTIONS -->
+  <div class="actions no-print">
+    <button class="btn-secondary" onclick="resetInvoice()">🔄 Reset</button>
+    <button class="btn-primary" onclick="downloadInvoice()">🖨️ Download / Print PDF</button>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ============================================
+  // OOP: InvoiceItem Class
+  // Represents a single line item in the invoice
+  // ============================================
+  class InvoiceItem {
+    constructor(id, name, qty, price) {
+      this.id    = id;
+      this.name  = name;
+      this.qty   = Number(qty);
+      this.price = Number(price);
+    }
+
+    // Calculates total for this item
+    getTotal() {
+      return this.qty * this.price;
+    }
+
+    // Formats to currency string
+    formatCurrency(amount) {
+      return '₹ ' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    // Returns a table row HTML for this item
+    toTableRow(index) {
+      return `
+        <tr id="row-${this.id}">
+          <td>${index}</td>
+          <td>${this.name}</td>
+          <td>${this.qty}</td>
+          <td>${this.formatCurrency(this.price)}</td>
+          <td><strong>${this.formatCurrency(this.getTotal())}</strong></td>
+          <td class="no-print">
+            <button class="btn-delete" onclick="invoice.removeItem(${this.id})" title="Remove">✕</button>
+          </td>
+        </tr>
+      `;
+    }
+  }
+
+  // ============================================
+  // OOP: Invoice Class
+  // Manages the full invoice — items, totals, render
+  // ============================================
+  class Invoice {
+    constructor() {
+      this.items  = [];    // Array of InvoiceItem objects
+      this.nextId = 1;     // Auto-increment ID for each item
+      this.TAX_RATE = 0.18; // 18% GST
+    }
+
+    // Add a new item
+    addItem(name, qty, price) {
+      const item = new InvoiceItem(this.nextId++, name, qty, price);
+      this.items.push(item);
+      this.render();
+    }
+
+    // Remove item by ID
+    removeItem(id) {
+      this.items = this.items.filter(item => item.id !== id);
+      this.render();
+      showToast('Item removed');
+    }
+
+    // Calculate subtotal (sum of all item totals)
+    getSubtotal() {
+      return this.items.reduce((sum, item) => sum + item.getTotal(), 0);
+    }
+
+    // Calculate tax amount
+    getTax() {
+      return this.getSubtotal() * this.TAX_RATE;
+    }
+
+    // Calculate grand total
+    getGrandTotal() {
+      return this.getSubtotal() + this.getTax();
+    }
+
+    // Format currency helper
+    formatCurrency(amount) {
+      return '₹ ' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    // Reset all items
+    reset() {
+      this.items  = [];
+      this.nextId = 1;
+      this.render();
+    }
+
+    // Render table rows and totals to DOM
+    render() {
+      const tbody = document.getElementById('itemsBody');
+
+      if (this.items.length === 0) {
+        tbody.innerHTML = `
+          <tr id="emptyRow">
+            <td colspan="6">
+              <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                No items added yet. Add your first item above!
+              </div>
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = this.items
+          .map((item, i) => item.toTableRow(i + 1))
+          .join('');
+      }
+
+      // Update totals display
+      document.getElementById('subtotal').textContent   = this.formatCurrency(this.getSubtotal());
+      document.getElementById('tax').textContent        = this.formatCurrency(this.getTax());
+      document.getElementById('grandTotal').textContent = this.formatCurrency(this.getGrandTotal());
+    }
+  }
+
+  // ============================================
+  // INITIALIZE INVOICE
+  // ============================================
+  const invoice = new Invoice();
+
+  // Set today's date as default
+  document.getElementById('invoiceDate').valueAsDate = new Date();
+
+  // ============================================
+  // ADD ITEM — called by button click
+  // ============================================
+  function addItem() {
+    const name  = document.getElementById('itemName').value.trim();
+    const qty   = document.getElementById('itemQty').value;
+    const price = document.getElementById('itemPrice').value;
+
+    // Validation
+    if (!name)           return showToast('⚠️ Please enter item name');
+    if (!qty || qty <= 0)   return showToast('⚠️ Quantity must be at least 1');
+    if (!price || price < 0) return showToast('⚠️ Enter a valid price');
+
+    invoice.addItem(name, qty, price);
+
+    // Clear inputs
+    document.getElementById('itemName').value  = '';
+    document.getElementById('itemQty').value   = '';
+    document.getElementById('itemPrice').value = '';
+    document.getElementById('itemName').focus();
+
+    showToast('✅ Item added!');
+  }
+
+  // Allow pressing Enter in item inputs to add
+  ['itemName','itemQty','itemPrice'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') addItem();
+    });
+  });
+
+  // ============================================
+  // RESET INVOICE
+  // ============================================
+  function resetInvoice() {
+    if (!confirm('Reset the entire invoice? This cannot be undone.')) return;
+    invoice.reset();
+    ['sellerName','sellerEmail','clientName','clientEmail','invoiceNo','notes'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('invoiceDate').valueAsDate = new Date();
+    showToast('🔄 Invoice reset');
+  }
+
+  // ============================================
+  // DOWNLOAD / PRINT AS PDF
+  // ============================================
+  function downloadInvoice() {
+    if (invoice.items.length === 0) {
+      return showToast('⚠️ Add at least one item before downloading');
+    }
+    showToast('📄 Opening print dialog...');
+    setTimeout(() => window.print(), 500);
+  }
+
+  // ============================================
+  // TOAST NOTIFICATION HELPER
+  // ============================================
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+</script>
+</body>
+</html>
